@@ -9,11 +9,16 @@ const { JSDOM } = jsdom
 const ffPath = path.join(__dirname, '../build/firefox')
 const manifestPath = path.join(ffPath, 'manifest.json')
 
-const manifest = require(manifestPath)
-
 main()
 
 async function main() {
+  if (!fs.existsSync(manifestPath)) {
+    console.log('[firefox-fix] No build/firefox/manifest.json, skipping.')
+    return
+  }
+
+  const manifest = await fs.readJson(manifestPath)
+
   const htmls = (await fs.readdir(ffPath)).filter(name =>
     name.endsWith('.html')
   )
@@ -21,7 +26,7 @@ async function main() {
     htmls.map(html => fs.readFile(path.join(ffPath, html), 'utf8'))
   )
 
-  const staticChunkIds = await getStaticChunks(htmlTexts)
+  const staticChunkIds = await getStaticChunks(htmlTexts, manifest)
   const allChunks = await fs.readdir(path.join(ffPath, 'assets'))
   const dynamicChunks = allChunks
     .filter(name => {
@@ -89,7 +94,7 @@ async function main() {
   )
 }
 
-async function getStaticChunks(htmls) {
+async function getStaticChunks(htmls, manifest) {
   const staticChunks = new Set()
 
   htmls.forEach(text => {
